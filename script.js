@@ -40,7 +40,8 @@ const EXERCISE_CATALOG = [
   { name: "Panca presa stretta", group: "Tricipiti" },
   { name: "Crunch ai cavi", group: "Addome" },
   { name: "Leg raise alla sbarra", group: "Addome" },
-  { name: "Plank con disco", group: "Addome" }
+  { name: "Plank con disco", group: "Addome" },
+  { name: "Crunch", group: "Addome" }
 ];
 
 const STICKMAN_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -223,6 +224,16 @@ function openAddModal(tab = "exercises") {
   openModal("addModal");
 }
 
+function openAddExercisesForWorkout(workoutId) {
+  if (workoutId) {
+    state.activeWorkoutId = workoutId;
+    saveState();
+    renderWorkoutsDropdown();
+    renderExercises();
+  }
+  openAddModal("exercises");
+}
+
 document.getElementById("openAddModalBtn").onclick = () => openAddModal("exercises");
 
 function switchModalTab(tab) {
@@ -292,7 +303,10 @@ function renderExercises() {
       <div class="exercise-top">
         <div>
           <div class="exercise-group">${ex.group}</div>
-          <div class="exercise-name ${ex.done ? "is-done" : ""}">${ex.name}</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="exercise-name ${ex.done ? "is-done" : ""}">${ex.name}</div>
+            <button type="button" class="info-btn" onclick='openExerciseInfo(event, ${JSON.stringify(ex.name)})' title="Vedi esecuzione">i</button>
+          </div>
         </div>
         <button class="icon-btn" onclick="removeExercise(${index})" title="Rimuovi">×</button>
       </div>
@@ -354,6 +368,7 @@ function renderPlanner() {
           <input type="number" class="order-input" min="1" value="${w.order || 1}" onchange="updateWorkoutMeta('${w.id}', 'order', this.value)" />
         </div>
         <input type="text" class="planner-name-input" value="${w.name}" onchange="updateWorkoutMeta('${w.id}', 'name', this.value)" />
+        <button type="button" class="btn-add-workout-ex" onclick="openAddExercisesForWorkout('${w.id}')" title="Aggiungi esercizi">+</button>
       </div>
       <div class="planner-row-bottom">
         <select class="planner-day-select" onchange="updateWorkoutMeta('${w.id}', 'day', this.value)">
@@ -412,10 +427,13 @@ function renderCatalog() {
     row.className = "catalog-item";
     row.innerHTML = `
       <div>
-        <div class="catalog-name">${item.name}</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="catalog-name">${item.name}</div>
+          <button type="button" class="info-btn" onclick='openExerciseInfo(event, ${JSON.stringify(item.name)})' title="Vedi esecuzione">i</button>
+        </div>
         <div class="catalog-group">${item.group}</div>
       </div>
-      <button class="btn btn-primary btn-sm" onclick="addExerciseToWorkout('${item.name}', '${item.group}')">Aggiungi</button>
+      <button class="btn btn-primary btn-sm" onclick='addExerciseToWorkout(${JSON.stringify(item.name)}, ${JSON.stringify(item.group)})'>Aggiungi</button>
     `;
     list.appendChild(row);
   });
@@ -487,43 +505,6 @@ function deleteProfile() {
   location.reload();
 }
 
-function exportBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "trainer-hub-backup.json";
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast("Backup JSON esportato");
-}
-
-function importBackup(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result || ""));
-      if (!Array.isArray(parsed.workouts) || parsed.workouts.length === 0) {
-        return showToast("File JSON non valido");
-      }
-      state = { ...defaultState, ...parsed, schemaVersion: SCHEMA_VERSION };
-      saveState();
-      applySettings();
-      renderProfile();
-      renderWorkoutsDropdown();
-      renderExercises();
-      renderPlanner();
-      showToast("Backup importato");
-    } catch (e) {
-      showToast("Errore nella lettura del JSON");
-    }
-  };
-  reader.readAsText(file);
-  event.target.value = "";
-}
-
 function saveSettings() {
   state.settings.sound = document.getElementById("soundToggle").checked;
   state.settings.autoTimer = document.getElementById("autoTimerToggle").checked;
@@ -553,3 +534,94 @@ renderProfile();
 renderWorkoutsDropdown();
 renderExercises();
 updateTimerDisplay();
+
+function hideSplashScreen() {
+  const splash = document.getElementById("splashScreen");
+  if (!splash) return;
+  splash.classList.add("hide");
+  setTimeout(() => splash.remove(), 500);
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(hideSplashScreen, 1200);
+});
+setTimeout(hideSplashScreen, 2600);
+
+const EXERCISE_MEDIA = {
+  // Collega qui URL GIF/WebP (es. jsDelivr/dataset) o percorsi locali in assets/exercises/
+  // Se un URL non è impostato o non carica, openExerciseInfo usa il fallback testuale.
+};
+
+const EXERCISE_TIPS = {
+  "Panca piana bilanciere": "Scapole addotte, piedi a terra, scendi controllato al petto e spingi senza rimbalzare.",
+  "Panca inclinata manubri": "Panca a 30–45°, gomiti leggermente chiusi e traiettoria naturale verso la parte alta del petto.",
+  "Chest press": "Schiena e scapole a contatto con lo schienale, spingi distendendo senza bloccare i gomiti.",
+  "Croci ai cavi": "Leggera flessione fissa dei gomiti, porta le mani verso il centro stringendo il petto in adduzione.",
+  "Croci manubri panca piana": "Arco ampio ma controllato senza forzare la spalla; chiudi sopra il petto senza far sbattere i manubri.",
+  "Dip alle parallele (petto)": "Busto leggermente inclinato in avanti e gomiti aperti il giusto per enfasi sul pettorale.",
+  "Lat machine presa larga": "Petto in fuori, tira la sbarra verso la parte alta del petto senza dondolare con il busto.",
+  "Trazioni alla sbarra": "Attiva le spalle verso il basso prima di salire e porta il mento oltre la sbarra con controllo.",
+  "Rematore bilanciere": "Schiena neutra, busto inclinato e tira il bilanciere verso l'ombelico usando i dorsali.",
+  "Pulley basso": "Mantieni il busto stabile, tira la maniglia all'addome e chiudi le scapole a fine corsa.",
+  "Rematore manubrio singolo": "Appoggio saldo su panca, tira il manubrio verso l'anca evitando torsioni del tronco.",
+  "Stacco da terra": "Bilanciere vicino alle tibie, schiena neutra e spinta coordinata di gambe e anche.",
+  "Pullover ai cavi": "Braccia quasi tese con leggera elasticità, porta la corda alle cosce attivando il gran dorsale.",
+  "Squat bilanciere": "Ginocchia in linea con le punte dei piedi, scendi sotto il parallelo mantenendo il core compatto.",
+  "Leg press 45°": "Zona lombare e glutei sempre aderenti alla pedana; non bloccare le ginocchia in estensione.",
+  "Affondi con manubri": "Passo lungo e controllato, busto eretto e spinta decisa dal tallone della gamba anteriore.",
+  "Leg extension": "Allinea il ginocchio al perno macchina, estendi con controllo e pausa di mezzo secondo in alto.",
+  "Leg curl sdraiato": "Bacino fermo sulla panca, fletti i talloni verso i glutei senza sollevare le anche.",
+  "Stacco rumeno": "Spingi i glutei indietro mantenendo le ginocchia morbide e la schiena neutra fino al massimo allungamento.",
+  "Hip thrust": "Spalle appoggiate alla panca, estendi l'anca fino all'allineamento senza iperestendere la lombare.",
+  "Calf raise in piedi": "Escursione completa con pausa in basso e contrazione in punta di piedi.",
+  "Military press bilanciere": "Glutei e addome contratti, spingi il bilanciere sopra la testa infilando leggermente il capo.",
+  "Lento avanti manubri": "Gomiti leggermente avanti rispetto al piano frontale, sali senza inarcare la zona lombare.",
+  "Alzate laterali manubri": "Solleva portando i gomiti verso l'esterno/alto fino all'altezza delle spalle, senza slanci.",
+  "Alzate posteriori": "Busto inclinato e fermo, apri le braccia lavorando con il deltoide posteriore.",
+  "Face pull ai cavi": "Tira la corda verso fronte/occhi aprendo i polsi e ruotando esternamente le spalle.",
+  "Shoulder press macchina": "Regola il sedile all'altezza delle spalle e spingi in modo fluido senza compensi.",
+  "Curl bilanciere EZ": "Gomiti fissi lungo i fianchi, evita di spingere con la schiena durante la salita.",
+  "Curl alternato manubri": "Ruota il polso in supinazione durante la salita e controlla la discesa completa.",
+  "Curl a martello": "Presa neutra costante per tutta la serie, focus su brachioradiale e bicipite.",
+  "Curl su panca Scott": "Ascelle ben appoggiate al supporto, non estendere di colpo a fine discesa.",
+  "Curl ai cavi bassi": "Tensione costante per tutto l'arco di movimento; mantieni i gomiti fermi.",
+  "Push down corda": "Gomiti bloccati ai fianchi, distendi verso il basso e apri leggermente le estremità della corda.",
+  "French press bilanciere": "Gomiti stretti e fermi, scendi verso la fronte/dietro la testa e distendi con controllo.",
+  "Estensioni sopra la testa": "Core attivo per non inarcare la schiena, porta il carico dietro la nuca e risali.",
+  "Panca presa stretta": "Mani alla larghezza delle spalle o poco meno, gomiti vicini al busto nella spinta.",
+  "Crunch ai cavi": "Flessione del tronco tramite l'addome, evitando di tirare con le braccia o sederti sui talloni.",
+  "Leg raise alla sbarra": "Controlla l'oscillazione e solleva le gambe/ginocchia arrotolando leggermente il bacino.",
+  "Plank con disco": "Linea retta testa-talloni, glutei e addome attivi; rimuovi il disco se perdi l'assetto lombare.",
+  "Crunch": "Solleva spalle e scapole espirando senza tirare il collo con le mani."
+};
+
+function openExerciseInfo(event, name) {
+  if (event) event.stopPropagation();
+  const stage = document.getElementById("infoAnimationStage");
+  const tip = EXERCISE_TIPS[name] || "Mantieni il movimento controllato per tutta la durata della serie.";
+  const src = EXERCISE_MEDIA[name];
+
+  document.getElementById("infoModalTitle").textContent = name;
+  document.getElementById("infoModalTip").textContent = tip;
+
+  if (!stage) {
+    openModal("infoModal");
+    return;
+  }
+
+  if (!src) {
+    stage.innerHTML = `<span style="color:#6b7280;font-size:.85rem;text-align:center;padding:0 12px;">Media non collegato per questo esercizio. Usa il suggerimento tecnico qui sotto.</span>`;
+    openModal("infoModal");
+    return;
+  }
+
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = name;
+  img.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;";
+  img.onerror = () => {
+    stage.innerHTML = `<span style="color:#6b7280;font-size:.85rem;text-align:center;padding:0 12px;">Media non disponibile offline. Usa il suggerimento tecnico qui sotto.</span>`;
+  };
+  stage.replaceChildren(img);
+  openModal("infoModal");
+}

@@ -10,6 +10,16 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<!-- SPLASH SCREEN -->
+<div id="splashScreen" class="splash-screen" aria-hidden="true">
+  <div class="splash-content">
+    <div class="splash-logo">TH</div>
+    <div class="splash-title">Trainer Hub</div>
+    <div class="splash-bar">
+      <div class="splash-bar-fill"></div>
+    </div>
+  </div>
+</div>
 
 <div class="app-container">
 
@@ -50,6 +60,7 @@
     <section class="card card-grow">
       <div class="workout-header">
         <select id="workoutSelect" onchange="changeActiveWorkout()"></select>
+        <button type="button" class="btn-add-workout-ex" onclick="openAddExercisesForWorkout()" title="Aggiungi esercizi alla scheda">+</button>
         <button class="icon-btn" onclick="deleteCurrentWorkout()" title="Elimina scheda attuale">🗑️</button>
       </div>
 
@@ -195,6 +206,19 @@
 
       <button class="btn btn-primary btn-full" onclick="createNewWorkout()">Crea e aggiungi</button>
     </div>
+  </div>
+</div>
+
+<!-- POP-UP INFO ESERCIZIO -->
+<div class="modal-overlay" id="infoModal" onclick="handleBackdropClick(event, 'infoModal')">
+  <div class="modal-sheet modal-popup">
+    <div class="modal-header">
+      <h3 class="modal-title" id="infoModalTitle">Esecuzione</h3>
+      <button class="close-x" onclick="closeModal('infoModal')" title="Chiudi">×</button>
+    </div>
+
+    <div class="info-stage" id="infoAnimationStage"></div>
+    <p class="info-tip" id="infoModalTip"></p>
   </div>
 </div>
 

@@ -126,6 +126,13 @@ select, .input-full {
 .icon-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 4px; }
 .icon-btn:hover { color: var(--danger); }
 
+.btn-add-workout-ex {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--primary);
+  background: var(--primary); color: #ffffff; font-size: 20px; font-weight: 600; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+}
+.btn-add-workout-ex:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
 .planner-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .planner-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .planner-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
@@ -167,7 +174,7 @@ select, .input-full {
   justify-content: center; align-items: flex-end; padding: 16px; opacity: 0;
   pointer-events: none; transition: opacity 0.24s ease; z-index: 100;
 }
-.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal-overlay.open, .modal-overlay.active { opacity: 1; pointer-events: auto; background: rgba(17, 24, 39, 0.42); }
 
 .modal-popup {
   background: var(--surface); width: 100%; max-width: 448px; max-height: 85vh;
@@ -176,7 +183,7 @@ select, .input-full {
   gap: 14px; overflow-y: auto; transform: translateY(42px) scale(0.98);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.modal-overlay.open .modal-popup { transform: translateY(0) scale(1); }
+.modal-overlay.open .modal-popup, .modal-overlay.active .modal-popup { transform: translateY(0) scale(1); }
 
 .modal-header { display: flex; justify-content: space-between; align-items: center; }
 .modal-title { font-size: 17px; font-weight: 700; }
@@ -197,7 +204,7 @@ select, .input-full {
 .catalog-group { font-size: 11px; color: var(--muted); }
 
 .profile-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 4px; }
-.profile-hero img { width: 78px; height: 78px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border); object-fit: cover; background: #f3f4f6; }
+.profile-hero img { width: 78px; height: 78px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: 0 6px 18px rgba(17, 24, 39, 0.12); object-fit: cover; background: #d1d5db; }
 .profile-name { font-size: 17px; font-weight: 700; }
 .profile-email { font-size: 13px; color: var(--muted); }
 
@@ -207,12 +214,129 @@ select, .input-full {
 
 .empty-state { text-align: center; color: var(--muted); padding: 28px 0; font-size: 14px; line-height: 1.5; }
 
-.modal-overlay.open {
-  background: rgba(17, 24, 39, 0.42);
+/* SPLASH SCREEN */
+.splash-screen {
+  position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  background: #111827; color: #ffffff; transition: opacity 0.45s ease, visibility 0.45s ease;
 }
+.splash-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-content { display: flex; flex-direction: column; align-items: center; gap: 14px; animation: splashPop 0.55s ease forwards; }
+.splash-logo {
+  width: 68px; height: 68px; border-radius: 18px; background: #ffffff; color: #111827;
+  display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800;
+  letter-spacing: -0.04em; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+.splash-title { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+.splash-bar { width: 140px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.splash-bar-fill { height: 100%; width: 0%; border-radius: 999px; background: #ffffff; animation: splashLoad 1.1s ease forwards; }
 
-.profile-hero img {
-  background: #d1d5db;
-  border-color: #ffffff;
-  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.12);
+@keyframes splashPop { from { opacity: 0; transform: translateY(10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes splashLoad { from { width: 0%; } to { width: 100%; } }
+
+/* POP-UP INFO ESERCIZIO */
+.info-btn {
+  width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: transparent;
+  color: #374151; font-weight: 700; font-size: 0.8rem; cursor: pointer; flex-shrink: 0;
+}
+.info-stage { height: 180px; border-radius: 14px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden; }
+.info-tip { font-size: 0.9rem; line-height: 1.45; color: #374151; margin: 0; }
+
+/* ANIMAZIONI SVG DEDICATE PER ESERCIZIO */
+.ex-svg { width: 196px; height: 138px; display: block; }
+.ex-svg [data-anim] { transform-box: fill-box; transform-origin: center; }
+
+@keyframes exPressBar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(22px); } }
+@keyframes exPressIncl { 0%,100% { transform: translate(0,0); } 50% { transform: translate(11px,18px); } }
+@keyframes exChestPress { 0%,100% { transform: translateX(0); } 50% { transform: translateX(18px); } }
+@keyframes exFlyCableL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(36deg); } }
+@keyframes exFlyCableR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-36deg); } }
+@keyframes exFlyDumbL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-32deg); } }
+@keyframes exFlyDumbR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(32deg); } }
+@keyframes exDipBody { 0%,100% { transform: translateY(0); } 50% { transform: translateY(22px); } }
+@keyframes exLatBar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(34px); } }
+@keyframes exPullupBody { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-24px); } }
+@keyframes exRowBar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes exPulleyHandle { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-24px); } }
+@keyframes exRowSingle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+@keyframes exDeadliftBar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-28px); } }
+@keyframes exPulloverArc { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(52deg); } }
+@keyframes exSquatBody { 0%,100% { transform: translateY(0); } 50% { transform: translateY(24px); } }
+@keyframes exLegPressSled { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-22px,16px); } }
+@keyframes exLungeBody { 0%,100% { transform: translateY(0); } 50% { transform: translateY(20px); } }
+@keyframes exLegExtArm { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-55deg); } }
+@keyframes exLegCurlArm { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(52deg); } }
+@keyframes exRdlTorso { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(34deg); } }
+@keyframes exHipThrust { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+@keyframes exCalfRaise { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes exOhpBar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-28px); } }
+@keyframes exOhpDumb { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-26px); } }
+@keyframes exLatRaiseL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-56deg); } }
+@keyframes exLatRaiseR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(56deg); } }
+@keyframes exRearDeltL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-38deg); } }
+@keyframes exRearDeltR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(38deg); } }
+@keyframes exFacePull { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-20px); } }
+@keyframes exShoulderMach { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-22px); } }
+@keyframes exCurlEz { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-58deg); } }
+@keyframes exCurlAltL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-54deg); } }
+@keyframes exCurlAltR { 0%,50%,100% { transform: rotate(0deg); } 75% { transform: rotate(-54deg); } }
+@keyframes exHammer { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-50deg); } }
+@keyframes exScott { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-48deg); } }
+@keyframes exCableCurl { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-60deg); } }
+@keyframes exPushdown { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(48deg); } }
+@keyframes exFrenchPress { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-52deg); } }
+@keyframes exOverheadExt { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(55deg); } }
+@keyframes exCloseGrip { 0%,100% { transform: translateY(0); } 50% { transform: translateY(20px); } }
+@keyframes exCableCrunch { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(34deg); } }
+@keyframes exLegRaise { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-72deg); } }
+@keyframes exPlankPlate { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes exCrunch { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
+
+.ex-svg [data-anim="press-bar"] { animation: exPressBar 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="press-incl"] { animation: exPressIncl 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="chest-press"] { animation: exChestPress 1.7s ease-in-out infinite; }
+.ex-svg [data-anim="fly-cable-l"] { transform-origin: right top; animation: exFlyCableL 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="fly-cable-r"] { transform-origin: left top; animation: exFlyCableR 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="fly-dumb-l"] { transform-origin: right center; animation: exFlyDumbL 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="fly-dumb-r"] { transform-origin: left center; animation: exFlyDumbR 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="dip-body"] { animation: exDipBody 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="lat-bar"] { animation: exLatBar 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="pullup-body"] { animation: exPullupBody 2s ease-in-out infinite; }
+.ex-svg [data-anim="row-bar"] { animation: exRowBar 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="pulley-handle"] { animation: exPulleyHandle 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="row-single"] { animation: exRowSingle 1.7s ease-in-out infinite; }
+.ex-svg [data-anim="deadlift-bar"] { animation: exDeadliftBar 2.1s ease-in-out infinite; }
+.ex-svg [data-anim="pullover-arc"] { transform-origin: 96px 66px; animation: exPulloverArc 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="squat-body"] { animation: exSquatBody 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="legpress-sled"] { animation: exLegPressSled 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="lunge-body"] { animation: exLungeBody 1.85s ease-in-out infinite; }
+.ex-svg [data-anim="leg-ext"] { transform-origin: 96px 84px; animation: exLegExtArm 1.7s ease-in-out infinite; }
+.ex-svg [data-anim="leg-curl"] { transform-origin: 112px 72px; animation: exLegCurlArm 1.7s ease-in-out infinite; }
+.ex-svg [data-anim="rdl-torso"] { transform-origin: 96px 82px; animation: exRdlTorso 2s ease-in-out infinite; }
+.ex-svg [data-anim="hip-thrust"] { animation: exHipThrust 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="calf-raise"] { animation: exCalfRaise 1.5s ease-in-out infinite; }
+.ex-svg [data-anim="ohp-bar"] { animation: exOhpBar 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="ohp-dumb"] { animation: exOhpDumb 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="lat-raise-l"] { transform-origin: 82px 58px; animation: exLatRaiseL 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="lat-raise-r"] { transform-origin: 114px 58px; animation: exLatRaiseR 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="rear-delt-l"] { transform-origin: 84px 66px; animation: exRearDeltL 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="rear-delt-r"] { transform-origin: 112px 66px; animation: exRearDeltR 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="face-pull"] { animation: exFacePull 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="shoulder-mach"] { animation: exShoulderMach 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="curl-ez"] { transform-origin: 84px 70px; animation: exCurlEz 1.65s ease-in-out infinite; }
+.ex-svg [data-anim="curl-alt-l"] { transform-origin: 76px 68px; animation: exCurlAltL 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="curl-alt-r"] { transform-origin: 120px 68px; animation: exCurlAltR 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="hammer"] { transform-origin: 88px 70px; animation: exHammer 1.7s ease-in-out infinite; }
+.ex-svg [data-anim="scott"] { transform-origin: 102px 74px; animation: exScott 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="cable-curl"] { transform-origin: 88px 72px; animation: exCableCurl 1.7s ease-in-out infinite; }
+.ex-svg [data-anim="pushdown"] { transform-origin: 96px 66px; animation: exPushdown 1.65s ease-in-out infinite; }
+.ex-svg [data-anim="french-press"] { transform-origin: 96px 68px; animation: exFrenchPress 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="overhead-ext"] { transform-origin: 96px 56px; animation: exOverheadExt 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="close-grip"] { animation: exCloseGrip 1.8s ease-in-out infinite; }
+.ex-svg [data-anim="cable-crunch"] { transform-origin: 98px 98px; animation: exCableCrunch 1.75s ease-in-out infinite; }
+.ex-svg [data-anim="leg-raise"] { transform-origin: 98px 78px; animation: exLegRaise 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="plank-plate"] { animation: exPlankPlate 1.9s ease-in-out infinite; }
+.ex-svg [data-anim="crunch"] { transform-origin: 112px 102px; animation: exCrunch 1.7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-svg [data-anim] { animation: none !important; }
 }
