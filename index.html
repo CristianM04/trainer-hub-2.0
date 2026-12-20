@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="description" content="Trainer Hub: timer di recupero, schede numerate e tracking esercizi offline-first." />
+  <title>Trainer Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- HEADER PRINCIPALE -->
+  <header class="top-bar">
+    <button class="btn-square-add" id="openAddModalBtn" title="Aggiungi esercizio o crea scheda">+</button>
+    <div class="brand-wrap">
+      <span class="app-title">Trainer Hub</span>
+    </div>
+    <button class="profile-btn" id="openProfileBtn" title="Profilo e impostazioni">
+      <img id="headerAvatar" src="" alt="Profilo" />
+    </button>
+  </header>
+
+  <!-- SCHERMATA PRINCIPALE -->
+  <main id="mainScreen" class="screen active">
+    <section class="card timer-card">
+      <div class="timer-top-row">
+        <div class="section-eyebrow centered">Timer Riposo Muscolare</div>
+        <span class="timer-status" id="timerStatus">Pronto</span>
+      </div>
+      <div class="timer-display" id="timerDisplay">01:30</div>
+      <div class="timer-progress-track" aria-hidden="true">
+        <div class="timer-progress-bar" id="timerProgressBar"></div>
+      </div>
+      <div class="timer-presets">
+        <button class="chip" onclick="setTimerPreset(60)">60s</button>
+        <button class="chip active" onclick="setTimerPreset(90)">90s</button>
+        <button class="chip" onclick="setTimerPreset(120)">120s</button>
+        <button class="chip" onclick="setTimerPreset(180)">180s</button>
+      </div>
+      <div class="timer-controls">
+        <button class="btn btn-primary" id="startTimerBtn" onclick="toggleTimer()">Avvia</button>
+        <button class="btn btn-secondary" onclick="resetTimer()">Reset</button>
+      </div>
+    </section>
+
+    <section class="card card-grow">
+      <div class="workout-header">
+        <select id="workoutSelect" onchange="changeActiveWorkout()"></select>
+        <button class="icon-btn" onclick="deleteCurrentWorkout()" title="Elimina scheda attuale">🗑️</button>
+      </div>
+
+      <div class="workout-summary" id="workoutSummary">
+        <div class="summary-meta">
+          <span id="workoutProgressText">0/0 completati</span>
+          <span id="workoutVolumeText">Volume: 0 kg</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="workoutProgressFill"></div>
+        </div>
+      </div>
+
+      <div id="exerciseList" class="exercise-list"></div>
+    </section>
+  </main>
+
+  <!-- PIANO SETTIMANALE / SCHEDE NUMERATE -->
+  <main id="plannerScreen" class="screen">
+    <section class="card card-grow">
+      <div class="planner-header">
+        <div>
+          <div class="section-eyebrow">Programmazione</div>
+          <h2 class="planner-title">Schede & Giorni</h2>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal('workout')">+ Scheda</button>
+      </div>
+      <p class="planner-subtitle">Numera le tue schede, assegnale a un giorno e modificale quando vuoi.</p>
+      <div id="plannerList" class="planner-list"></div>
+    </section>
+  </main>
+
+  <!-- NAVIGAZIONE INFERIORE MINIMALE -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="navHome" onclick="switchTab('mainScreen')">
+      <span>Allenamento</span>
+    </button>
+    <button class="nav-btn" id="navPlanner" onclick="switchTab('plannerScreen')">
+      <span>Schede & Giorni</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- POP-UP PROFILO -->
+<div class="modal-overlay" id="profileModal" onclick="handleBackdropClick(event, 'profileModal')">
+  <div class="modal-sheet modal-popup">
+    <div class="modal-header">
+      <h3 class="modal-title" id="profileModalTitle">Profilo</h3>
+      <button class="close-x" onclick="closeModal('profileModal')" title="Chiudi">×</button>
+    </div>
+
+    <div id="profileView">
+      <div class="profile-hero">
+        <img id="profileAvatar" src="" alt="Avatar" />
+        <div id="profileName" class="profile-name"></div>
+        <div id="profileEmail" class="profile-email"></div>
+      </div>
+      <div class="section-eyebrow spaced">Account</div>
+      <div class="stack-actions">
+        <button class="btn btn-secondary" onclick="switchAccount()">Cambia account</button>
+        <button class="btn btn-secondary" onclick="openSettingsView()">Impostazioni</button>
+        <button class="btn btn-secondary" onclick="logout()">Disconnetti</button>
+        <button class="btn btn-danger" onclick="deleteProfile()">Elimina profilo</button>
+      </div>
+    </div>
+
+    <div id="settingsView" class="hidden">
+      <button class="back-link" onclick="openProfileView()">← Torna al profilo</button>
+      <div class="settings-list">
+        <div class="settings-row">
+          <span>Suono a fine recupero</span>
+          <input type="checkbox" id="soundToggle" checked onchange="saveSettings()" />
+        </div>
+        <div class="settings-row">
+          <span>Avvia timer al check esercizio</span>
+          <input type="checkbox" id="autoTimerToggle" onchange="saveSettings()" />
+        </div>
+        <div class="settings-row">
+          <span>Unità di misura peso</span>
+          <select id="unitSelect" class="select-compact" onchange="saveSettings()">
+            <option value="kg">kg</option>
+            <option value="lb">lb</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <span>Riposo predefinito (sec)</span>
+          <input type="number" id="defaultRestInput" class="input-full input-compact" value="90" onchange="saveSettings()" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- POP-UP + -->
+<div class="modal-overlay" id="addModal" onclick="handleBackdropClick(event, 'addModal')">
+  <div class="modal-sheet modal-popup">
+    <div class="modal-header">
+      <h3 class="modal-title">Gestisci Allenamento</h3>
+      <button class="close-x" onclick="closeModal('addModal')" title="Chiudi">×</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabExercises" onclick="switchModalTab('exercises')">Aggiungi Esercizi</button>
+      <button class="tab-btn" id="tabNewWorkout" onclick="switchModalTab('workout')">Nuova Scheda</button>
+    </div>
+
+    <div id="modalExercisesContent">
+      <input type="text" id="searchExercise" class="input-full input-mb-sm" placeholder="Cerca esercizio (es. Panca, Squat, Lat)..." oninput="renderCatalog()" />
+      <select id="filterGroup" class="input-full input-mb-md" onchange="renderCatalog()">
+        <option value="Tutti">Tutti i gruppi muscolari</option>
+        <option value="Petto">Petto</option>
+        <option value="Dorso">Dorso</option>
+        <option value="Gambe">Gambe</option>
+        <option value="Spalle">Spalle</option>
+        <option value="Bicipiti">Bicipiti</option>
+        <option value="Tricipiti">Tricipiti</option>
+        <option value="Addome">Addome</option>
+      </select>
+      <div id="catalogList" class="catalog-scroll"></div>
+    </div>
+
+    <div id="modalWorkoutContent" class="hidden">
+      <label class="field-label">Numero scheda</label>
+      <input type="number" id="newWorkoutOrder" class="input-full input-mb-sm" min="1" value="2" />
+
+      <label class="field-label">Nome della nuova scheda</label>
+      <input type="text" id="newWorkoutName" class="input-full input-mb-sm" placeholder="Es. Push Day, Dorso & Bicipiti..." />
+
+      <label class="field-label">Giorno assegnato</label>
+      <select id="newWorkoutDay" class="input-full input-mb-md">
+        <option value="Lunedì">Lunedì</option>
+        <option value="Martedì">Martedì</option>
+        <option value="Mercoledì">Mercoledì</option>
+        <option value="Giovedì">Giovedì</option>
+        <option value="Venerdì">Venerdì</option>
+        <option value="Sabato">Sabato</option>
+        <option value="Domenica">Domenica</option>
+      </select>
+
+      <button class="btn btn-primary btn-full" onclick="createNewWorkout()">Crea e aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js" defer></script>
+</body>
+</html>
