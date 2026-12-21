@@ -154,6 +154,14 @@
           <input type="number" id="defaultRestInput" class="input-full input-compact" value="90" onchange="saveSettings()" />
         </div>
       </div>
+      <div class="section-eyebrow spaced">Backup dati</div>
+      <div class="row-actions">
+        <button type="button" class="btn btn-secondary" onclick="exportBackupJson()">Esporta JSON</button>
+        <label class="btn btn-secondary file-btn">
+          Importa JSON
+          <input type="file" id="importBackupInput" accept="application/json,.json" class="hidden" onchange="importBackupJson(event)" />
+        </label>
+      </div>
     </div>
   </div>
 </div>

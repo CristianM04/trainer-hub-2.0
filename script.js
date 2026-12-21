@@ -188,6 +188,53 @@ function playBeep() {
   } catch (e) {}
 }
 
+let bubbleAudioCtx = null;
+
+function playBubblePop() {
+  if (!state?.settings?.sound) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!bubbleAudioCtx) bubbleAudioCtx = new AudioCtx();
+    if (bubbleAudioCtx.state === "suspended") {
+      bubbleAudioCtx.resume().catch(() => {});
+    }
+
+    const now = bubbleAudioCtx.currentTime;
+    const osc = bubbleAudioCtx.createOscillator();
+    const gain = bubbleAudioCtx.createGain();
+
+    // Classico "pop": frequenza che scende veloce + inviluppo cortissimo
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(560, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.055);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+
+    osc.connect(gain);
+    gain.connect(bubbleAudioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.07);
+  } catch (e) {}
+}
+
+// Delegazione globale: suona su bottoni, chip, tab e controlli interattivi
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    const target = event.target.closest(
+      "button, .btn, .chip, .icon-btn, .info-btn, [role='button'], input[type='checkbox'], select"
+    );
+    if (!target || target.disabled) return;
+    playBubblePop();
+  },
+  { passive: true }
+);
+
 function switchTab(screenId) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(screenId).classList.add("active");
@@ -523,6 +570,65 @@ function applySettings() {
   document.getElementById("defaultRestInput").value = state.settings.defaultRest;
 }
 
+function exportBackupJson() {
+  try {
+    const raw = localStorage.getItem("trainerHubState") || JSON.stringify(state);
+    const pretty = JSON.stringify(JSON.parse(raw), null, 2);
+    const blob = new Blob([pretty], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `trainer-hub-backup-${dateStamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Backup JSON esportato");
+  } catch (e) {
+    showToast("Errore durante l'esportazione");
+  }
+}
+
+function importBackupJson(event) {
+  const input = event && event.target;
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ""));
+      if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.workouts) || parsed.workouts.length === 0) {
+        throw new Error("Formato non valido");
+      }
+      if (!confirm("Importare questo backup sostituirà i dati attuali. Continuare?")) {
+        if (input) input.value = "";
+        return;
+      }
+      localStorage.setItem("trainerHubState", JSON.stringify(parsed));
+      state = loadState();
+      saveState();
+      applySettings();
+      renderProfile();
+      renderWorkoutsDropdown();
+      renderExercises();
+      renderPlanner();
+      resetTimer();
+      showToast("Backup importato con successo");
+    } catch (e) {
+      showToast("File JSON non valido");
+    } finally {
+      if (input) input.value = "";
+    }
+  };
+  reader.onerror = () => {
+    showToast("Impossibile leggere il file");
+    if (input) input.value = "";
+  };
+  reader.readAsText(file);
+}
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -547,9 +653,59 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 setTimeout(hideSplashScreen, 2600);
 
+const REPDB_BASE_URL = "https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@240f80216db18050f19d9cd8402ca126476d2b96/";
+const REPDB_ATTRIBUTION_TEXT = "Exercise data by RepDB (repdb.co)";
+const REPDB_ATTRIBUTION_URL = "https://repdb.co";
+
+// Mappatura verificata verso RepDB/exercise-dataset (exercises.json @ 240f8021)
 const EXERCISE_MEDIA = {
-  // Collega qui URL GIF/WebP (es. jsDelivr/dataset) o percorsi locali in assets/exercises/
-  // Se un URL non è impostato o non carica, openExerciseInfo usa il fallback testuale.
+  // Petto (6)
+  "Panca piana bilanciere": { id: "bench-press", start: "images/flat/bench-press-start.webp", peak: "images/flat/bench-press-peak.webp" },
+  "Panca inclinata manubri": { id: "incline-db-press", start: "images/flat/incline-db-press-start.webp", peak: "images/flat/incline-db-press-peak.webp" },
+  "Chest press": { id: "chest-press-machine", start: "images/flat/chest-press-machine-start.webp", peak: "images/flat/chest-press-machine-peak.webp" },
+  "Croci ai cavi": { id: "cable-fly", start: "images/flat/cable-fly-start.webp", peak: "images/flat/cable-fly-peak.webp" },
+  "Croci manubri panca piana": { id: "db-fly", start: "images/flat/db-fly-start.webp", peak: "images/flat/db-fly-peak.webp" },
+  "Dip alle parallele (petto)": { id: "dips", start: "images/flat/dips-start.webp", peak: "images/flat/dips-peak.webp" },
+  // Dorso (7)
+  "Lat machine presa larga": { id: "lat-pulldown", start: "images/flat/lat-pulldown-start.webp", peak: "images/flat/lat-pulldown-peak.webp" },
+  "Trazioni alla sbarra": { id: "pull-up", start: "images/flat/pull-up-start.webp", peak: "images/flat/pull-up-peak.webp" },
+  "Rematore bilanciere": { id: "barbell-row", start: "images/flat/barbell-row-start.webp", peak: "images/flat/barbell-row-peak.webp" },
+  "Pulley basso": { id: "seated-cable-row", start: "images/flat/seated-cable-row-start.webp", peak: "images/flat/seated-cable-row-peak.webp" },
+  "Rematore manubrio singolo": { id: "single-arm-db-row", start: "images/flat/single-arm-db-row-start.webp", peak: "images/flat/single-arm-db-row-peak.webp" },
+  "Stacco da terra": { id: "deadlift", start: "images/flat/deadlift-start.webp", peak: "images/flat/deadlift-peak.webp" },
+  "Pullover ai cavi": { id: "straight-arm-pulldown", start: "images/flat/straight-arm-pulldown-start.webp", peak: "images/flat/straight-arm-pulldown-peak.webp" },
+  // Gambe (8)
+  "Squat bilanciere": { id: "squat", start: "images/flat/squat-start.webp", peak: "images/flat/squat-peak.webp" },
+  "Leg press 45°": { id: "leg-press", start: "images/flat/leg-press-start.webp", peak: "images/flat/leg-press-peak.webp" },
+  "Affondi con manubri": { id: "db-lunge", start: "images/flat/db-lunge-start.webp", peak: "images/flat/db-lunge-peak.webp" },
+  "Leg extension": { id: "leg-extension", start: "images/flat/leg-extension-start.webp", peak: "images/flat/leg-extension-peak.webp" },
+  "Leg curl sdraiato": { id: "leg-curl", start: "images/flat/leg-curl-start.webp", peak: "images/flat/leg-curl-peak.webp" },
+  "Stacco rumeno": { id: "romanian-deadlift", start: "images/flat/romanian-deadlift-start.webp", peak: "images/flat/romanian-deadlift-peak.webp" },
+  "Hip thrust": { id: "hip-thrust", start: "images/flat/hip-thrust-start.webp", peak: "images/flat/hip-thrust-peak.webp" },
+  "Calf raise in piedi": { id: "standing-calf-raise", start: "images/flat/standing-calf-raise-start.webp", peak: "images/flat/standing-calf-raise-peak.webp" },
+  // Spalle (6)
+  "Military press bilanciere": { id: "ohp", start: "images/flat/ohp-start.webp", peak: "images/flat/ohp-peak.webp" },
+  "Lento avanti manubri": { id: "seated-db-press", start: "images/flat/seated-db-press-start.webp", peak: "images/flat/seated-db-press-peak.webp" },
+  "Alzate laterali manubri": { id: "lateral-raise", start: "images/flat/lateral-raise-start.webp", peak: "images/flat/lateral-raise-peak.webp" },
+  "Alzate posteriori": { id: "rear-delt-fly", start: "images/flat/rear-delt-fly-start.webp", peak: "images/flat/rear-delt-fly-peak.webp" },
+  "Face pull ai cavi": { id: "face-pull", start: "images/flat/face-pull-start.webp", peak: "images/flat/face-pull-peak.webp" },
+  "Shoulder press macchina": { id: "machine-shoulder-press", start: "images/flat/machine-shoulder-press-start.webp", peak: "images/flat/machine-shoulder-press-peak.webp" },
+  // Bicipiti (5)
+  "Curl bilanciere EZ": { id: "ez-bar-curl", start: "images/flat/ez-bar-curl-start.webp", peak: "images/flat/ez-bar-curl-peak.webp" },
+  "Curl alternato manubri": { id: "bicep-curl", start: "images/flat/bicep-curl-start.webp", peak: "images/flat/bicep-curl-peak.webp" },
+  "Curl a martello": { id: "hammer-curl", start: "images/flat/hammer-curl-start.webp", peak: "images/flat/hammer-curl-peak.webp" },
+  "Curl su panca Scott": { id: "preacher-curl", start: "images/flat/preacher-curl-start.webp", peak: "images/flat/preacher-curl-peak.webp" },
+  "Curl ai cavi bassi": { id: "cable-curl", start: "images/flat/cable-curl-start.webp", peak: "images/flat/cable-curl-peak.webp" },
+  // Tricipiti (4)
+  "Push down corda": { id: "tricep-pushdown", start: "images/flat/tricep-pushdown-start.webp", peak: "images/flat/tricep-pushdown-peak.webp" },
+  "French press bilanciere": { id: "skull-crusher", start: "images/flat/skull-crusher-start.webp", peak: "images/flat/skull-crusher-peak.webp" },
+  "Estensioni sopra la testa": { id: "overhead-tricep-extension", start: "images/flat/overhead-tricep-extension-start.webp", peak: "images/flat/overhead-tricep-extension-peak.webp" },
+  "Panca presa stretta": { id: "close-grip-bench-press", start: "images/flat/close-grip-bench-press-start.webp", peak: "images/flat/close-grip-bench-press-peak.webp" },
+  // Addome (4)
+  "Crunch ai cavi": { id: "cable-crunch", start: "images/flat/cable-crunch-start.webp", peak: "images/flat/cable-crunch-peak.webp" },
+  "Leg raise alla sbarra": { id: "hanging-leg-raise", start: "images/flat/hanging-leg-raise-start.webp", peak: "images/flat/hanging-leg-raise-peak.webp" },
+  "Plank con disco": { id: "plank", main: "images/flat/plank-main.webp" },
+  "Crunch": { id: "crunches", start: "images/flat/crunches-start.webp", peak: "images/flat/crunches-peak.webp" }
 };
 
 const EXERCISE_TIPS = {
@@ -595,11 +751,81 @@ const EXERCISE_TIPS = {
   "Crunch": "Solleva spalle e scapole espirando senza tirare il collo con le mani."
 };
 
+let infoRenderToken = 0;
+
+function resolveExerciseMediaUrl(path) {
+  if (!path) return "";
+  if (/^(https?:|data:|\.\/|\/)/i.test(path)) return path;
+  return REPDB_BASE_URL + path.replace(/^\/+/, "");
+}
+
+function createRepDbCreditEl(id) {
+  const p = document.createElement("p");
+  p.id = id;
+  p.style.cssText = "font-size:0.72rem;line-height:1.35;color:#6b7280;text-align:center;margin:0;";
+  const link = document.createElement("a");
+  link.href = REPDB_ATTRIBUTION_URL;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer nofollow";
+  link.textContent = REPDB_ATTRIBUTION_TEXT;
+  link.style.cssText = "color:#6b7280;text-decoration:underline;text-underline-offset:2px;";
+  p.appendChild(link);
+  return p;
+}
+
+function ensureRepDbAttribution() {
+  const infoPopup = document.querySelector("#infoModal .modal-popup");
+  if (infoPopup && !document.getElementById("repdbInfoCredit")) {
+    infoPopup.appendChild(createRepDbCreditEl("repdbInfoCredit"));
+  }
+  const profileView = document.getElementById("profileView");
+  if (profileView && !document.getElementById("repdbProfileCredit")) {
+    const credit = createRepDbCreditEl("repdbProfileCredit");
+    credit.style.marginTop = "14px";
+    profileView.appendChild(credit);
+  }
+}
+
+function showInfoFallback(stage, message) {
+  const span = document.createElement("span");
+  span.style.cssText = "color:#6b7280;font-size:.85rem;text-align:center;padding:0 12px;";
+  span.textContent = message;
+  stage.replaceChildren(span);
+}
+
+function createExerciseMediaFigure(src, altText, label, onError) {
+  const figure = document.createElement("figure");
+  figure.style.cssText = "flex:1;min-width:0;height:100%;margin:0;position:relative;display:flex;align-items:center;justify-content:center;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e5e7eb;";
+
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = altText;
+  img.loading = "eager";
+  img.decoding = "async";
+  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;";
+  img.onerror = onError;
+  figure.appendChild(img);
+
+  if (label) {
+    const caption = document.createElement("figcaption");
+    caption.textContent = label;
+    caption.style.cssText = "position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:rgba(17,24,39,0.72);color:#ffffff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;line-height:1.4;pointer-events:none;letter-spacing:0.02em;";
+    figure.appendChild(caption);
+  }
+
+  return figure;
+}
+
+ensureRepDbAttribution();
+
 function openExerciseInfo(event, name) {
   if (event) event.stopPropagation();
+  ensureRepDbAttribution();
+
+  const token = ++infoRenderToken;
   const stage = document.getElementById("infoAnimationStage");
   const tip = EXERCISE_TIPS[name] || "Mantieni il movimento controllato per tutta la durata della serie.";
-  const src = EXERCISE_MEDIA[name];
+  const entry = EXERCISE_MEDIA[name];
 
   document.getElementById("infoModalTitle").textContent = name;
   document.getElementById("infoModalTip").textContent = tip;
@@ -609,19 +835,44 @@ function openExerciseInfo(event, name) {
     return;
   }
 
-  if (!src) {
-    stage.innerHTML = `<span style="color:#6b7280;font-size:.85rem;text-align:center;padding:0 12px;">Media non collegato per questo esercizio. Usa il suggerimento tecnico qui sotto.</span>`;
+  const frames = [];
+  if (typeof entry === "string") {
+    frames.push({ src: resolveExerciseMediaUrl(entry), label: "" });
+  } else if (entry && entry.start && entry.peak) {
+    frames.push({ src: resolveExerciseMediaUrl(entry.start), label: "Start" });
+    frames.push({ src: resolveExerciseMediaUrl(entry.peak), label: "Peak" });
+  } else if (entry && (entry.main || entry.start || entry.peak)) {
+    frames.push({ src: resolveExerciseMediaUrl(entry.main || entry.start || entry.peak), label: "" });
+  }
+
+  if (frames.length === 0) {
+    showInfoFallback(stage, "Media non collegato per questo esercizio. Usa il suggerimento tecnico qui sotto.");
     openModal("infoModal");
     return;
   }
 
-  const img = document.createElement("img");
-  img.src = src;
-  img.alt = name;
-  img.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;";
-  img.onerror = () => {
-    stage.innerHTML = `<span style="color:#6b7280;font-size:.85rem;text-align:center;padding:0 12px;">Media non disponibile offline. Usa il suggerimento tecnico qui sotto.</span>`;
+  const handleOfflineError = () => {
+    if (token !== infoRenderToken) return;
+    showInfoFallback(stage, "Media non disponibile offline. Usa il suggerimento tecnico qui sotto.");
   };
-  stage.replaceChildren(img);
+
+  if (frames.length === 2) {
+    const grid = document.createElement("div");
+    grid.style.cssText = "width:100%;height:100%;display:flex;gap:8px;padding:6px;box-sizing:border-box;align-items:stretch;";
+    frames.forEach((frame) => {
+      grid.appendChild(createExerciseMediaFigure(frame.src, `${name} (${frame.label})`, frame.label, handleOfflineError));
+    });
+    stage.replaceChildren(grid);
+  } else {
+    const img = document.createElement("img");
+    img.src = frames[0].src;
+    img.alt = name;
+    img.loading = "eager";
+    img.decoding = "async";
+    img.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;display:block;";
+    img.onerror = handleOfflineError;
+    stage.replaceChildren(img);
+  }
+
   openModal("infoModal");
 }
