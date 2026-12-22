@@ -306,7 +306,13 @@ function renderWorkoutsDropdown() {
   });
 }
 
+let showCompletedExercisesWorkoutId = null;
+let completionRevealTimer = null;
+
 function changeActiveWorkout() {
+  clearTimeout(completionRevealTimer);
+  completionRevealTimer = null;
+  showCompletedExercisesWorkoutId = null;
   state.activeWorkoutId = document.getElementById("workoutSelect").value;
   saveState();
   renderExercises();
@@ -332,15 +338,60 @@ function updateWorkoutSummary(workout) {
   document.getElementById("workoutProgressFill").style.width = `${pct}%`;
 }
 
-function renderExercises() {
+function revealCompletedWorkoutExercises() {
+  const workout = getActiveWorkout();
+  if (!workout) return;
+  showCompletedExercisesWorkoutId = workout.id;
+  renderExercises();
+}
+
+function resetWorkoutProgress() {
+  const workout = getActiveWorkout();
+  if (!workout) return;
+  clearTimeout(completionRevealTimer);
+  completionRevealTimer = null;
+  showCompletedExercisesWorkoutId = null;
+  workout.exercises.forEach(ex => { ex.done = false; });
+  saveState();
+  renderExercises();
+  showToast("Scheda azzerata");
+}
+
+function renderExercises(animateDoneIn = false) {
   const container = document.getElementById("exerciseList");
   const workout = getActiveWorkout();
+  container.classList.remove("is-completing");
   container.innerHTML = "";
   updateWorkoutSummary(workout);
 
   if (!workout || workout.exercises.length === 0) {
     container.innerHTML = `<div class="empty-state">Nessun esercizio in questa scheda.<br>Premi <b>+</b> in alto a sinistra per aggiungerne.</div>`;
     return;
+  }
+
+  const allDone = workout.exercises.every(e => e.done);
+  if (allDone && showCompletedExercisesWorkoutId !== workout.id) {
+    const doneEl = document.createElement("div");
+    doneEl.className = animateDoneIn ? "workout-done-state is-entering" : "workout-done-state";
+    doneEl.innerHTML = `
+      <div class="workout-done-icon" aria-hidden="true">✔</div>
+      <div class="workout-done-title">Scheda completata</div>
+      <div class="workout-done-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="revealCompletedWorkoutExercises()">Mostra esercizi</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetWorkoutProgress()">Ricomincia</button>
+      </div>
+    `;
+    container.appendChild(doneEl);
+    if (animateDoneIn) {
+      requestAnimationFrame(() => {
+        doneEl.classList.remove("is-entering");
+      });
+    }
+    return;
+  }
+
+  if (!allDone && showCompletedExercisesWorkoutId === workout.id) {
+    showCompletedExercisesWorkoutId = null;
   }
 
   workout.exercises.forEach((ex, index) => {
@@ -378,11 +429,111 @@ function updateExerciseField(index, field, val) {
   updateWorkoutSummary(workout);
 }
 
+let workoutCompleteHideTimer = null;
+let workoutCompleteResetTimer = null;
+
+function ensureWorkoutCompleteBanner() {
+  let banner = document.getElementById("workoutCompleteBanner");
+  if (banner) return banner;
+
+  banner = document.createElement("div");
+  banner.id = "workoutCompleteBanner";
+  banner.className = "workout-complete-banner";
+  banner.setAttribute("role", "status");
+  banner.setAttribute("aria-live", "polite");
+  banner.innerHTML = `
+    <div class="workout-complete-row">
+      <div class="workout-complete-badge" aria-hidden="true">✓</div>
+      <div class="workout-complete-text">
+        <div class="workout-complete-title">Allenamento completato!</div>
+        <div class="workout-complete-sub">Tutti gli esercizi della scheda conclusi</div>
+      </div>
+    </div>
+    <div class="workout-complete-progress" aria-hidden="true">
+      <div class="workout-complete-progress-fill"></div>
+    </div>
+  `;
+  document.body.appendChild(banner);
+  return banner;
+}
+
+function showWorkoutCompleteBanner() {
+  const banner = ensureWorkoutCompleteBanner();
+  const fill = banner.querySelector(".workout-complete-progress-fill");
+
+  clearTimeout(workoutCompleteHideTimer);
+  clearTimeout(workoutCompleteResetTimer);
+
+  // Ripristina istantaneamente alla posizione iniziale a sinistra prima di rientrare
+  banner.classList.add("is-resetting");
+  banner.classList.remove("is-visible", "is-exiting");
+  if (fill) {
+    fill.classList.add("is-resetting");
+    fill.classList.remove("is-draining");
+  }
+  void banner.offsetWidth;
+
+  banner.classList.remove("is-resetting");
+  if (fill) fill.classList.remove("is-resetting");
+  void banner.offsetWidth;
+
+  banner.classList.add("is-visible");
+  if (fill) fill.classList.add("is-draining");
+
+  workoutCompleteHideTimer = setTimeout(() => {
+    banner.classList.remove("is-visible");
+    banner.classList.add("is-exiting");
+
+    workoutCompleteResetTimer = setTimeout(() => {
+      banner.classList.add("is-resetting");
+      banner.classList.remove("is-exiting");
+      if (fill) {
+        fill.classList.add("is-resetting");
+        fill.classList.remove("is-draining");
+      }
+      void banner.offsetWidth;
+      banner.classList.remove("is-resetting");
+      if (fill) fill.classList.remove("is-resetting");
+    }, 520);
+  }, 4000);
+}
+
 function toggleExerciseDone(index, checked) {
   const workout = getActiveWorkout();
+  const wasAllDone = workout.exercises.length > 0 && workout.exercises.every(e => e.done);
   workout.exercises[index].done = checked;
+  const isNowAllDone = workout.exercises.length > 0 && workout.exercises.every(e => e.done);
   saveState();
-  renderExercises();
+
+  clearTimeout(completionRevealTimer);
+  completionRevealTimer = null;
+
+  if (checked && !wasAllDone && isNowAllDone) {
+    showCompletedExercisesWorkoutId = null;
+    updateWorkoutSummary(workout);
+    showWorkoutCompleteBanner();
+
+    const container = document.getElementById("exerciseList");
+    const items = container ? container.querySelectorAll(".exercise-item") : [];
+    const nameEl = items[index] ? items[index].querySelector(".exercise-name") : null;
+    if (nameEl) nameEl.classList.add("is-done");
+
+    if (container && items.length > 0) {
+      container.classList.add("is-completing");
+      const targetWorkoutId = workout.id;
+      completionRevealTimer = setTimeout(() => {
+        completionRevealTimer = null;
+        if (getActiveWorkout().id === targetWorkoutId) {
+          renderExercises(true);
+        }
+      }, 340);
+    } else {
+      renderExercises(true);
+    }
+  } else {
+    renderExercises();
+  }
+
   if (checked && state.settings.autoTimer) {
     resetTimer();
     toggleTimer();

@@ -240,3 +240,141 @@ select, .input-full {
 }
 .info-stage { height: 180px; border-radius: 14px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden; }
 .info-tip { font-size: 0.9rem; line-height: 1.45; color: #374151; margin: 0; }
+
+/* BANNER ALLENAMENTO COMPLETATO (solo transition, niente @keyframes) */
+.workout-complete-banner {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  width: calc(100% - 32px);
+  max-width: 448px;
+  background: linear-gradient(135deg, #0f766e 0%, #111827 100%);
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 18px 40px rgba(17, 24, 39, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  z-index: 300;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transform: translate(calc(-50% - 120%), 0);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+.workout-complete-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.workout-complete-banner.is-exiting {
+  opacity: 0;
+  transform: translate(calc(-50% + 120%), 0);
+  transition: transform 0.5s cubic-bezier(0.55, 0, 0.85, 0.2), opacity 0.4s ease;
+}
+.workout-complete-banner.is-resetting {
+  transition: none;
+}
+.workout-complete-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.workout-complete-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.workout-complete-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.workout-complete-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.workout-complete-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+}
+.workout-complete-progress {
+  margin-top: 10px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.workout-complete-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: #5eead4;
+  transform-origin: left center;
+  transform: scaleX(1);
+  transition: transform 4s linear;
+}
+.workout-complete-progress-fill.is-draining {
+  transform: scaleX(0);
+}
+.workout-complete-progress-fill.is-resetting {
+  transition: none;
+  transform: scaleX(1);
+}
+
+/* STATO SCHEDA COMPLETATA NELLA CARD (solo transition, niente @keyframes) */
+.exercise-list.is-completing .exercise-item {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  transition: opacity 0.32s ease, transform 0.32s ease;
+  pointer-events: none;
+}
+.workout-done-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px 14px 20px;
+  text-align: center;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.workout-done-state.is-entering {
+  opacity: 0;
+  transform: scale(0.9);
+}
+.workout-done-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #dcfce7;
+  border: 2px solid #86efac;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+}
+.workout-done-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.workout-done-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
