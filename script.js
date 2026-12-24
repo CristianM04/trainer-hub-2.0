@@ -3,19 +3,22 @@ const DAYS_OF_WEEK = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì
 
 const EXERCISE_CATALOG = [
   { name: "Panca piana bilanciere", group: "Petto" },
+  { name: "Panca inclinata bilanciere", group: "Petto" },
   { name: "Panca inclinata manubri", group: "Petto" },
   { name: "Chest press", group: "Petto" },
   { name: "Croci ai cavi", group: "Petto" },
   { name: "Croci manubri panca piana", group: "Petto" },
   { name: "Dip alle parallele (petto)", group: "Petto" },
+  { name: "Piegamenti sulle braccia", group: "Petto" },
   { name: "Lat machine presa larga", group: "Dorso" },
+  { name: "Lat machine presa inversa", group: "Dorso" },
   { name: "Trazioni alla sbarra", group: "Dorso" },
   { name: "Rematore bilanciere", group: "Dorso" },
   { name: "Pulley basso", group: "Dorso" },
   { name: "Rematore manubrio singolo", group: "Dorso" },
-  { name: "Stacco da terra", group: "Dorso" },
   { name: "Pullover ai cavi", group: "Dorso" },
   { name: "Squat bilanciere", group: "Gambe" },
+  { name: "Stacco da terra", group: "Gambe" },
   { name: "Leg press 45°", group: "Gambe" },
   { name: "Affondi con manubri", group: "Gambe" },
   { name: "Leg extension", group: "Gambe" },
@@ -810,23 +813,26 @@ const REPDB_ATTRIBUTION_URL = "https://repdb.co";
 
 // Mappatura verificata verso RepDB/exercise-dataset (exercises.json @ 240f8021)
 const EXERCISE_MEDIA = {
-  // Petto (6)
+  // Petto (8)
   "Panca piana bilanciere": { id: "bench-press", start: "images/flat/bench-press-start.webp", peak: "images/flat/bench-press-peak.webp" },
+  "Panca inclinata bilanciere": { id: "incline-bench-press", start: "images/flat/incline-bench-press-start.webp", peak: "images/flat/incline-bench-press-peak.webp" },
   "Panca inclinata manubri": { id: "incline-db-press", start: "images/flat/incline-db-press-start.webp", peak: "images/flat/incline-db-press-peak.webp" },
   "Chest press": { id: "chest-press-machine", start: "images/flat/chest-press-machine-start.webp", peak: "images/flat/chest-press-machine-peak.webp" },
   "Croci ai cavi": { id: "cable-fly", start: "images/flat/cable-fly-start.webp", peak: "images/flat/cable-fly-peak.webp" },
   "Croci manubri panca piana": { id: "db-fly", start: "images/flat/db-fly-start.webp", peak: "images/flat/db-fly-peak.webp" },
   "Dip alle parallele (petto)": { id: "dips", start: "images/flat/dips-start.webp", peak: "images/flat/dips-peak.webp" },
+  "Piegamenti sulle braccia": { id: "push-up", start: "images/flat/push-up-start.webp", peak: "images/flat/push-up-peak.webp" },
   // Dorso (7)
   "Lat machine presa larga": { id: "lat-pulldown", start: "images/flat/lat-pulldown-start.webp", peak: "images/flat/lat-pulldown-peak.webp" },
+  "Lat machine presa inversa": { id: "reverse-grip-lat-pulldown", start: "images/flat/reverse-grip-lat-pulldown-start.webp", peak: "images/flat/reverse-grip-lat-pulldown-peak.webp" },
   "Trazioni alla sbarra": { id: "pull-up", start: "images/flat/pull-up-start.webp", peak: "images/flat/pull-up-peak.webp" },
   "Rematore bilanciere": { id: "barbell-row", start: "images/flat/barbell-row-start.webp", peak: "images/flat/barbell-row-peak.webp" },
   "Pulley basso": { id: "seated-cable-row", start: "images/flat/seated-cable-row-start.webp", peak: "images/flat/seated-cable-row-peak.webp" },
   "Rematore manubrio singolo": { id: "single-arm-db-row", start: "images/flat/single-arm-db-row-start.webp", peak: "images/flat/single-arm-db-row-peak.webp" },
-  "Stacco da terra": { id: "deadlift", start: "images/flat/deadlift-start.webp", peak: "images/flat/deadlift-peak.webp" },
   "Pullover ai cavi": { id: "straight-arm-pulldown", start: "images/flat/straight-arm-pulldown-start.webp", peak: "images/flat/straight-arm-pulldown-peak.webp" },
-  // Gambe (8)
+  // Gambe (9)
   "Squat bilanciere": { id: "squat", start: "images/flat/squat-start.webp", peak: "images/flat/squat-peak.webp" },
+  "Stacco da terra": { id: "deadlift", start: "images/flat/deadlift-start.webp", peak: "images/flat/deadlift-peak.webp" },
   "Leg press 45°": { id: "leg-press", start: "images/flat/leg-press-start.webp", peak: "images/flat/leg-press-peak.webp" },
   "Affondi con manubri": { id: "db-lunge", start: "images/flat/db-lunge-start.webp", peak: "images/flat/db-lunge-peak.webp" },
   "Leg extension": { id: "leg-extension", start: "images/flat/leg-extension-start.webp", peak: "images/flat/leg-extension-peak.webp" },
@@ -861,19 +867,22 @@ const EXERCISE_MEDIA = {
 
 const EXERCISE_TIPS = {
   "Panca piana bilanciere": "Scapole addotte, piedi a terra, scendi controllato al petto e spingi senza rimbalzare.",
+  "Panca inclinata bilanciere": "Panca a 30–45°, scapole addotte e presa poco più ampia delle spalle; porta il bilanciere alla parte alta del petto e spingi con controllo.",
   "Panca inclinata manubri": "Panca a 30–45°, gomiti leggermente chiusi e traiettoria naturale verso la parte alta del petto.",
   "Chest press": "Schiena e scapole a contatto con lo schienale, spingi distendendo senza bloccare i gomiti.",
   "Croci ai cavi": "Leggera flessione fissa dei gomiti, porta le mani verso il centro stringendo il petto in adduzione.",
   "Croci manubri panca piana": "Arco ampio ma controllato senza forzare la spalla; chiudi sopra il petto senza far sbattere i manubri.",
   "Dip alle parallele (petto)": "Busto leggermente inclinato in avanti e gomiti aperti il giusto per enfasi sul pettorale.",
+  "Piegamenti sulle braccia": "Corpo in linea retta con addome e glutei attivi, mani sotto le spalle; scendi fino a sfiorare il pavimento con il petto e spingi con controllo.",
   "Lat machine presa larga": "Petto in fuori, tira la sbarra verso la parte alta del petto senza dondolare con il busto.",
+  "Lat machine presa inversa": "Presa supina alla larghezza delle spalle, petto alto e gomiti vicini al busto; tira la sbarra alla parte alta del petto coinvolgendo dorsali e bicipiti.",
   "Trazioni alla sbarra": "Attiva le spalle verso il basso prima di salire e porta il mento oltre la sbarra con controllo.",
   "Rematore bilanciere": "Schiena neutra, busto inclinato e tira il bilanciere verso l'ombelico usando i dorsali.",
   "Pulley basso": "Mantieni il busto stabile, tira la maniglia all'addome e chiudi le scapole a fine corsa.",
   "Rematore manubrio singolo": "Appoggio saldo su panca, tira il manubrio verso l'anca evitando torsioni del tronco.",
-  "Stacco da terra": "Bilanciere vicino alle tibie, schiena neutra e spinta coordinata di gambe e anche.",
   "Pullover ai cavi": "Braccia quasi tese con leggera elasticità, porta la corda alle cosce attivando il gran dorsale.",
   "Squat bilanciere": "Ginocchia in linea con le punte dei piedi, scendi sotto il parallelo mantenendo il core compatto.",
+  "Stacco da terra": "Bilanciere vicino alle tibie, schiena neutra e spinta coordinata di gambe e anche.",
   "Leg press 45°": "Zona lombare e glutei sempre aderenti alla pedana; non bloccare le ginocchia in estensione.",
   "Affondi con manubri": "Passo lungo e controllato, busto eretto e spinta decisa dal tallone della gamba anteriore.",
   "Leg extension": "Allinea il ginocchio al perno macchina, estendi con controllo e pausa di mezzo secondo in alto.",
