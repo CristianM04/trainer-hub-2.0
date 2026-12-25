@@ -164,6 +164,10 @@
           <input type="file" id="importBackupInput" accept="application/json,.json" class="hidden" onchange="importBackupJson(event)" />
         </label>
       </div>
+      <div class="section-eyebrow spaced">Storico e PR</div>
+      <div class="stack-actions">
+        <button type="button" class="btn btn-danger" onclick="clearHistoryData()">Azzera storico e PR</button>
+      </div>
     </div>
   </div>
 </div>
@@ -227,12 +231,22 @@
       <button class="close-x" onclick="closeModal('infoModal')" title="Chiudi">×</button>
     </div>
 
-    <div class="info-stage" id="infoAnimationStage"></div>
-    <p class="info-tip" id="infoModalTip"></p>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="infoTabMedia" onclick="switchInfoModalTab('media')">Esecuzione</button>
+      <button type="button" class="tab-btn" id="infoTabHistory" onclick="switchInfoModalTab('history')">Storico</button>
+    </div>
+
+    <div id="infoMediaView">
+      <div class="info-stage" id="infoAnimationStage"></div>
+      <p class="info-tip" id="infoModalTip"></p>
+    </div>
+
+    <div id="infoHistoryView" class="hidden"></div>
   </div>
 </div>
 
 <script src="js/catalogo.js" defer></script>
+<script src="js/storico.js" defer></script>
 <script src="js/stato.js" defer></script>
 <script src="js/timer.js" defer></script>
 <script src="js/ui.js" defer></script>

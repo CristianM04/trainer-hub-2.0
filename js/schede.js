@@ -73,11 +73,16 @@ function renderExercises(animateDoneIn = false) {
 
   const allDone = workout.exercises.every(e => e.done);
   if (allDone && showCompletedExercisesWorkoutId !== workout.id) {
+    const sessionPrs = typeof getWorkoutSessionPrs === "function" ? getWorkoutSessionPrs(workout) : [];
+    const prHtml = sessionPrs.length > 0
+      ? `<div class="workout-done-prs">🏆 ${sessionPrs.length === 1 ? "1 PR battuto" : `${sessionPrs.length} PR battuti`}: ${sessionPrs.map(p => p.name).join(", ")}</div>`
+      : "";
     const doneEl = document.createElement("div");
     doneEl.className = animateDoneIn ? "workout-done-state is-entering" : "workout-done-state";
     doneEl.innerHTML = `
       <div class="workout-done-icon" aria-hidden="true">✔</div>
       <div class="workout-done-title">Scheda completata</div>
+      ${prHtml}
       <div class="workout-done-actions">
         <button type="button" class="btn btn-secondary btn-sm" onclick="revealCompletedWorkoutExercises()">Mostra esercizi</button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="resetWorkoutProgress()">Ricomincia</button>
@@ -97,16 +102,35 @@ function renderExercises(animateDoneIn = false) {
   }
 
   workout.exercises.forEach((ex, index) => {
+    const cmp = typeof getExerciseComparison === "function"
+      ? getExerciseComparison(workout, ex)
+      : { hasHistory: false, lastText: "", deltaText: "", deltaClass: "", prFlags: [], prTooltip: "" };
+    const prBadgeHtml = cmp.prFlags.length > 0
+      ? `<span class="pr-badge" title="${cmp.prTooltip}">PR!</span>`
+      : "";
+    const deltaHtml = cmp.deltaText
+      ? `<span class="history-delta ${cmp.deltaClass}">${cmp.deltaText}</span>`
+      : "";
+    const historyRowHtml = cmp.lastText
+      ? `<button type="button" class="exercise-history-row" onclick='openExerciseInfo(event, ${JSON.stringify(ex.name)}, "history")' title="Apri storico esercizio">
+          <span>${cmp.lastText}</span>
+          ${deltaHtml}
+        </button>`
+      : "";
+
     const div = document.createElement("div");
     div.className = "exercise-item";
+    div.dataset.index = String(index);
     div.innerHTML = `
       <div class="exercise-top">
-        <div>
+        <div class="exercise-heading">
           <div class="exercise-group">${ex.group}</div>
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div class="exercise-title-row">
             <div class="exercise-name ${ex.done ? "is-done" : ""}">${ex.name}</div>
-            <button type="button" class="info-btn" onclick='openExerciseInfo(event, ${JSON.stringify(ex.name)})' title="Vedi esecuzione">i</button>
+            ${prBadgeHtml}
+            <button type="button" class="info-btn" onclick='openExerciseInfo(event, ${JSON.stringify(ex.name)})' title="Vedi esecuzione e storico">i</button>
           </div>
+          ${historyRowHtml}
         </div>
         <button class="icon-btn" onclick="removeExercise(${index})" title="Rimuovi">×</button>
       </div>
@@ -116,7 +140,7 @@ function renderExercises(animateDoneIn = false) {
         <span>Rip</span>
         <input type="text" value="${ex.reps}" onchange="updateExerciseField(${index}, 'reps', this.value)" />
         <span>${state.settings.unit}</span>
-        <input type="number" value="${ex.weight}" onchange="updateExerciseField(${index}, 'weight', this.value)" />
+        <input type="number" step="0.5" value="${ex.weight}" onchange="updateExerciseField(${index}, 'weight', this.value)" />
         <input type="checkbox" class="done-checkbox" ${ex.done ? "checked" : ""} onchange="toggleExerciseDone(${index}, this.checked)" />
       </div>
     `;
@@ -126,15 +150,23 @@ function renderExercises(animateDoneIn = false) {
 
 function updateExerciseField(index, field, val) {
   const workout = getActiveWorkout();
-  workout.exercises[index][field] = val;
+  const ex = workout.exercises[index];
+  ex[field] = val;
+  if (ex.done && typeof recordExerciseSnapshot === "function") {
+    recordExerciseSnapshot(workout, ex);
+  }
   saveState();
   updateWorkoutSummary(workout);
+  renderExercises();
 }
 
 function toggleExerciseDone(index, checked) {
   const workout = getActiveWorkout();
   const wasAllDone = workout.exercises.length > 0 && workout.exercises.every(e => e.done);
   workout.exercises[index].done = checked;
+  if (checked && typeof recordExerciseSnapshot === "function") {
+    recordExerciseSnapshot(workout, workout.exercises[index]);
+  }
   const isNowAllDone = workout.exercises.length > 0 && workout.exercises.every(e => e.done);
   saveState();
 
@@ -142,9 +174,14 @@ function toggleExerciseDone(index, checked) {
   completionRevealTimer = null;
 
   if (checked && !wasAllDone && isNowAllDone) {
+    const prSummary = typeof recordCompletedWorkoutSnapshots === "function"
+      ? recordCompletedWorkoutSnapshots(workout)
+      : [];
+    saveState();
+
     showCompletedExercisesWorkoutId = null;
     updateWorkoutSummary(workout);
-    showWorkoutCompleteBanner();
+    showWorkoutCompleteBanner(prSummary);
 
     const container = document.getElementById("exerciseList");
     const items = container ? container.querySelectorAll(".exercise-item") : [];

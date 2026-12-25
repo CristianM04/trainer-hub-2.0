@@ -134,9 +134,21 @@ function ensureWorkoutCompleteBanner() {
   return banner;
 }
 
-function showWorkoutCompleteBanner() {
+function showWorkoutCompleteBanner(prSummary = []) {
   const banner = ensureWorkoutCompleteBanner();
   const fill = banner.querySelector(".workout-complete-progress-fill");
+  const sub = banner.querySelector(".workout-complete-sub");
+
+  if (sub) {
+    if (Array.isArray(prSummary) && prSummary.length > 0) {
+      const names = prSummary.slice(0, 2).map(p => p.name).join(", ");
+      const extra = prSummary.length > 2 ? ` +${prSummary.length - 2}` : "";
+      const label = prSummary.length === 1 ? "1 nuovo PR" : `${prSummary.length} nuovi PR`;
+      sub.textContent = `🏆 ${label}: ${names}${extra}`;
+    } else {
+      sub.textContent = "Tutti gli esercizi della scheda conclusi";
+    }
+  }
 
   clearTimeout(workoutCompleteHideTimer);
   clearTimeout(workoutCompleteResetTimer);
@@ -247,10 +259,29 @@ function createExerciseMediaFigure(src, altText, label, onError) {
   return figure;
 }
 
-function openExerciseInfo(event, name) {
+let currentInfoExerciseName = "";
+
+function switchInfoModalTab(tab = "media") {
+  const mediaView = document.getElementById("infoMediaView");
+  const historyView = document.getElementById("infoHistoryView");
+  const mediaTab = document.getElementById("infoTabMedia");
+  const historyTab = document.getElementById("infoTabHistory");
+
+  if (mediaTab) mediaTab.classList.toggle("active", tab === "media");
+  if (historyTab) historyTab.classList.toggle("active", tab === "history");
+  if (mediaView) mediaView.classList.toggle("hidden", tab !== "media");
+  if (historyView) historyView.classList.toggle("hidden", tab !== "history");
+
+  if (tab === "history" && currentInfoExerciseName && typeof renderExerciseHistoryView === "function") {
+    renderExerciseHistoryView(currentInfoExerciseName);
+  }
+}
+
+function openExerciseInfo(event, name, initialTab = "media") {
   if (event) event.stopPropagation();
   ensureRepDbAttribution();
 
+  currentInfoExerciseName = name;
   const token = ++infoRenderToken;
   const stage = document.getElementById("infoAnimationStage");
   const tip = EXERCISE_TIPS[name] || "Mantieni il movimento controllato per tutta la durata della serie.";
@@ -258,6 +289,11 @@ function openExerciseInfo(event, name) {
 
   document.getElementById("infoModalTitle").textContent = name;
   document.getElementById("infoModalTip").textContent = tip;
+
+  if (typeof renderExerciseHistoryView === "function") {
+    renderExerciseHistoryView(name);
+  }
+  switchInfoModalTab(initialTab);
 
   if (!stage) {
     openModal("infoModal");

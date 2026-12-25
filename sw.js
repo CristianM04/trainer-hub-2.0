@@ -1,11 +1,12 @@
 // REGOLA DI RELEASE: incrementa CACHE_NAME (es. v2, v3, ...) a ogni modifica dei file in ASSETS
 // così l'evento "activate" elimina automaticamente le cache precedenti.
-const CACHE_NAME = "trainer-hub-v3";
+const CACHE_NAME = "trainer-hub-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./js/catalogo.js",
+  "./js/storico.js",
   "./js/stato.js",
   "./js/timer.js",
   "./js/ui.js",

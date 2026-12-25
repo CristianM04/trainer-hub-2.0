@@ -1,6 +1,7 @@
 // Entry point di Trainer Hub: collega i pulsanti principali, avvia l'app e registra il Service Worker.
 // I moduli sono suddivisi in js/:
 //   catalogo.js      -> esercizi, media RepDB e suggerimenti tecnici
+//   storico.js       -> storico sessioni, delta ultima volta, PR, e1RM e grafico SVG
 //   stato.js         -> stato, localStorage, impostazioni e profilo
 //   timer.js         -> timer di recupero e segnale acustico
 //   ui.js            -> toast, suono click, tab, modali, banner, splash e info esercizi

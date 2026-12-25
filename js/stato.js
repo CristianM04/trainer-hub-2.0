@@ -1,6 +1,6 @@
 // Stato applicativo, persistenza localStorage, impostazioni e profilo
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const DAYS_OF_WEEK = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
 
 const STICKMAN_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -35,22 +35,31 @@ const defaultState = {
       ]
     }
   ],
-  activeWorkoutId: "w1"
+  activeWorkoutId: "w1",
+  history: {},
+  prs: {}
 };
 
 function loadState() {
   try {
     const parsed = JSON.parse(localStorage.getItem("trainerHubState"));
-    if (!parsed || !Array.isArray(parsed.workouts) || parsed.workouts.length === 0) return defaultState;
+    if (!parsed || !Array.isArray(parsed.workouts) || parsed.workouts.length === 0) {
+      return { ...defaultState, history: {}, prs: {} };
+    }
+    const normalized = typeof normalizeHistoryStore === "function"
+      ? normalizeHistoryStore(parsed.history, parsed.prs)
+      : { history: parsed.history || {}, prs: parsed.prs || {} };
     return {
       ...defaultState,
       ...parsed,
       schemaVersion: SCHEMA_VERSION,
       settings: { ...defaultState.settings, ...(parsed.settings || {}) },
-      accounts: Array.isArray(parsed.accounts) && parsed.accounts.length ? parsed.accounts : defaultState.accounts
+      accounts: Array.isArray(parsed.accounts) && parsed.accounts.length ? parsed.accounts : defaultState.accounts,
+      history: normalized.history,
+      prs: normalized.prs
     };
   } catch (e) {
-    return defaultState;
+    return { ...defaultState, history: {}, prs: {} };
   }
 }
 
